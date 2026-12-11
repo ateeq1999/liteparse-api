@@ -1,6 +1,30 @@
 version: '3.8'
 
 services:
+  # PostgreSQL database (optional - enabled via profile)
+  postgres:
+    image: postgres:16-alpine
+    container_name: liteparse-postgres
+    environment:
+      - POSTGRES_DB=liteparse
+      - POSTGRES_USER=liteparse
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-liteparse}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U liteparse -d liteparse"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    profiles:
+      - postgres
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+        reservations:
+          memory: 128M
+
   # Main API server
   api:
     build:
@@ -10,7 +34,7 @@ services:
     ports:
       - "8000:8000"
     volumes:
-      # Persist SQLite database and uploaded files
+      # Persist uploaded files and SQLite database (when not using postgres)
       - liteparse-data:/app/storage
       # Optional: mount .env for local development overrides
       - ./.env:/app/.env:ro
@@ -23,6 +47,15 @@ services:
       - LITEPARSE_API_TOKEN=${LITEPARSE_API_TOKEN:-}
       # Optional: configure external OCR server
       - LITEPARSE_OCR_SERVER_URL=${LITEPARSE_OCR_SERVER_URL:-}
+      # Database configuration (SQLite by default, PostgreSQL when using --profile postgres)
+      - DB_CONNECTION=sqlite
+      - DATABASE_URL=sqlite://storage/app/database.sqlite?mode=rwc&journal_mode=wal&synchronous=normal
+      - SESSION_DRIVER=database
+      - CACHE_STORE=database
+      - QUEUE_CONNECTION=database
+    depends_on:
+      postgres:
+        condition: service_healthy
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
@@ -53,6 +86,15 @@ services:
       - APP_KEY=${APP_KEY:-}
       - LITEPARSE_API_TOKEN=${LITEPARSE_API_TOKEN:-}
       - LITEPARSE_OCR_SERVER_URL=${LITEPARSE_OCR_SERVER_URL:-}
+      # Database configuration (matches api service)
+      - DB_CONNECTION=sqlite
+      - DATABASE_URL=sqlite://storage/app/database.sqlite?mode=rwc&journal_mode=wal&synchronous=normal
+      - SESSION_DRIVER=database
+      - CACHE_STORE=database
+      - QUEUE_CONNECTION=database
+    depends_on:
+      postgres:
+        condition: service_healthy
     restart: unless-stopped
     deploy:
       resources:
@@ -79,6 +121,8 @@ services:
 
 volumes:
   liteparse-data:
+    driver: local
+  postgres-data:
     driver: local
 
 networks:

@@ -82,6 +82,25 @@ To backup, copy the volume:
 docker run --rm -v liteparse-data:/data -v $(pwd):/backup alpine tar czf /backup/liteparse-backup.tar.gz -C /data .
 ```
 
+### Using PostgreSQL with Docker
+
+To use PostgreSQL instead of SQLite, enable the `postgres` profile:
+
+```bash
+# Build with PostgreSQL support
+docker compose --profile postgres build
+
+# Generate an app key
+docker compose --profile postgres run --rm api cargo run -- key:generate
+
+# Start with PostgreSQL
+docker compose --profile postgres up -d
+```
+
+This starts a `postgres` service alongside `api` and `worker`. The services automatically configure themselves to use PostgreSQL via the `depends_on` healthcheck.
+
+To switch back to SQLite, omit the `--profile postgres` flag.
+
 ### Development with Docker
 
 For live-reload development, copy the example override and install `cargo-watch`:
@@ -118,6 +137,21 @@ cargo test
 ## Configuration
 
 All settings live in `.env`:
+
+### Database
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `DB_CONNECTION` | `sqlite` | Database driver: `sqlite` or `postgres`. |
+| `DATABASE_URL` | `sqlite://storage/app/database.sqlite?...` | Full connection URL (SQLite). |
+| `DB_HOST` | `localhost` | PostgreSQL host (when using postgres). |
+| `DB_PORT` | `5432` | PostgreSQL port. |
+| `DB_DATABASE` | `liteparse` | PostgreSQL database name. |
+| `DB_USERNAME` | `liteparse` | PostgreSQL username. |
+| `DB_PASSWORD` | `liteparse` | PostgreSQL password. |
+| `DB_SSL_MODE` | `prefer` | PostgreSQL SSL mode (`disable`, `prefer`, `require`, `verify-ca`, `verify-full`). |
+
+### LiteParse API
 
 | Variable | Default | Description |
 | --- | --- | --- |
