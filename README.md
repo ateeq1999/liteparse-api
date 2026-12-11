@@ -41,7 +41,58 @@ $env:CMAKE_GENERATOR = "Visual Studio 17 2022"
 cargo build
 ```
 
-## Getting started
+## Docker (recommended)
+
+The easiest way to run LiteParse API is with Docker. All native dependencies (Tesseract, Leptonica,
+LibreOffice, ImageMagick, PDFium) are pre-installed in the image.
+
+```bash
+# Build the image
+docker compose build
+
+# Generate an app key (required for production)
+docker compose run --rm api cargo run -- key:generate
+
+# Start the API and background worker
+docker compose up -d
+```
+
+The API will be available at `http://localhost:8000/api`.
+
+### Docker environment variables
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `APP_KEY` | *(required for production)* | 32-byte base64 key. Generate with `cargo run -- key:generate`. |
+| `LITEPARSE_API_TOKEN` | empty | When set, enables bearer/X-API-Key auth. |
+| `LITEPARSE_OCR_SERVER_URL` | empty | Default external OCR server URL. |
+| `LITEPARSE_MAX_UPLOAD_MB` | `100` | Max upload size per file. |
+| `LITEPARSE_OCR_LANGUAGE` | `eng` | Tesseract language code. |
+
+### Persistent data
+
+The `docker-compose.yml` creates a named volume `liteparse-data` that persists:
+- SQLite database (`storage/app/database.sqlite`)
+- Uploaded documents (`storage/app/private/documents/`)
+- Parse outputs and extracted images (`storage/app/private/parses/`)
+- Screenshots (`storage/app/private/screenshots/`)
+
+To backup, copy the volume:
+```bash
+docker run --rm -v liteparse-data:/data -v $(pwd):/backup alpine tar czf /backup/liteparse-backup.tar.gz -C /data .
+```
+
+### Development with Docker
+
+For live-reload development, copy the example override and install `cargo-watch`:
+
+```bash
+cp docker-compose.override.yml.example docker-compose.override.yml
+# Edit docker-compose.override.yml to set your APP_KEY
+docker compose up api
+```
+
+## Getting started (without Docker)
 
 ```bash
 cp .env.example .env          # Windows: copy .env.example .env

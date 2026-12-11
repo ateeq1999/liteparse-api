@@ -1,0 +1,43 @@
+# Git
+.git
+.gitignore
+
+# Rust
+target
+Cargo.lock
+
+# IDE/Editor
+.vscode
+.idea
+*.swp
+*.swo
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+storage/logs/*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Node (not used but just in case)
+node_modules
+package-lock.json
+
+# Tests fixtures (already copied in Dockerfile)
+tests/fixtures
+
+# Documentation
+*.md
+!README.md
+
+# CI
+.github
+
+# Agent skills
+.agents

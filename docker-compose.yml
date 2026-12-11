@@ -1,0 +1,86 @@
+version: '3.8'
+
+services:
+  # Main API server
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: liteparse-api
+    ports:
+      - "8000:8000"
+    volumes:
+      # Persist SQLite database and uploaded files
+      - liteparse-data:/app/storage
+      # Optional: mount .env for local development overrides
+      - ./.env:/app/.env:ro
+    environment:
+      - APP_ENV=production
+      - APP_DEBUG=false
+      # Generate a secure APP_KEY in production: `cargo run -- key:generate`
+      - APP_KEY=${APP_KEY:-}
+      # Optional: set a secret token for API authentication
+      - LITEPARSE_API_TOKEN=${LITEPARSE_API_TOKEN:-}
+      # Optional: configure external OCR server
+      - LITEPARSE_OCR_SERVER_URL=${LITEPARSE_OCR_SERVER_URL:-}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+        reservations:
+          memory: 512M
+
+  # Background queue worker for async parses and batches
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: liteparse-worker
+    command: ["liteparse-api", "queue:work", "--sleep=3"]
+    volumes:
+      - liteparse-data:/app/storage
+      - ./.env:/app/.env:ro
+    environment:
+      - APP_ENV=production
+      - APP_DEBUG=false
+      - APP_KEY=${APP_KEY:-}
+      - LITEPARSE_API_TOKEN=${LITEPARSE_API_TOKEN:-}
+      - LITEPARSE_OCR_SERVER_URL=${LITEPARSE_OCR_SERVER_URL:-}
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+        reservations:
+          memory: 512M
+
+  # Optional: scheduler for periodic tasks (cleanup, etc.)
+  # scheduler:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile
+  #   container_name: liteparse-scheduler
+  #   command: ["liteparse-api", "schedule:work"]
+  #   volumes:
+  #     - liteparse-data:/app/storage
+  #     - ./.env:/app/.env:ro
+  #   environment:
+  #     - APP_ENV=production
+  #     - APP_DEBUG=false
+  #     - APP_KEY=${APP_KEY:-}
+  #   restart: unless-stopped
+
+volumes:
+  liteparse-data:
+    driver: local
+
+networks:
+  default:
+    name: liteparse-network

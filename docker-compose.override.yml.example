@@ -1,0 +1,28 @@
+# LiteParse API — Docker Development Override
+# Copy to docker-compose.override.yml and customize for local development
+
+version: '3.8'
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # Mount source code for live reload (requires cargo-watch or similar)
+    # volumes:
+    #   - .:/app
+    #   - /app/target  # keep target in container
+    environment:
+      - APP_ENV=local
+      - APP_DEBUG=true
+      - APP_KEY=base64:your-generated-key-here
+      - LITEPARSE_API_TOKEN=dev-secret-token
+    # Run with cargo watch for auto-reload (install cargo-watch first)
+    # command: ["cargo", "watch", "-x", "run -- serve --host 0.0.0.0 --port 8000"]
+
+  worker:
+    environment:
+      - APP_ENV=local
+      - APP_DEBUG=true
+      - APP_KEY=base64:your-generated-key-here
+      - LITEPARSE_API_TOKEN=dev-secret-token
